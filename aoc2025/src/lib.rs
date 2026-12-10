@@ -9,11 +9,6 @@
 /// - prod_sol_part1 - "prod" solution value for part 1;
 /// - prod_sol_part2 - "prod" solution value for part 2;
 ///
-/// TODO: Separate macro to handle examples.
-///
-/// - ??? Something about examples later? Maybe for now just make that a separate macro so it's
-///   easier :sweat_smile:
-///
 #[macro_export]
 macro_rules! do_day {
     ($solver_fn:ident) => {
@@ -34,14 +29,20 @@ macro_rules! do_day {
             let input = ::std::fs::read_to_string(format!("inputs/{}.in", DAY_NAME)).unwrap();
 
             let now = std::time::Instant::now();
-            let (res1, res2) = $solver_fn(input);
+            let (res1, res2) = $solver_fn(&input);
             let time = now.elapsed();
             println!("Ran day {DAY_NAME}!");
             println!("Part 1: {res1}");
             println!("Part 2: {res2}");
             println!("Time: {:?}", time);
         }
+    };
 
+    ($solver_fn:ident, $prod_sol_part1:expr$(, $prod_sol_part2:expr)?) => {
+        $crate::do_day!($solver_fn);
+
+        // Asssuming we only want benches when we already know at least one solution, just to
+        // simplify test output if unit tests are used for local debugging :)
         #[cfg(test)]
         mod benches {
             use std::hint::black_box;
@@ -53,13 +54,10 @@ macro_rules! do_day {
             fn prod_bench(b: &mut Bencher) {
                 let input = ::std::fs::read_to_string(format!("inputs/{}.in", DAY_NAME)).unwrap();
 
-                b.iter(|| $solver_fn(black_box(input.clone())));
+                b.iter(|| $solver_fn(black_box(&input.clone())));
             }
         }
-    };
 
-    ($solver_fn:ident, p1:$prod_sol_part1:expr$(, p2:$prod_sol_part2:expr)?) => {
-        $crate::do_day!($solver_fn);
 
         #[cfg(test)]
         mod tests {
@@ -67,11 +65,27 @@ macro_rules! do_day {
             #[test]
             fn prod_solution() {
                 let input = ::std::fs::read_to_string(format!("inputs/{}.in", DAY_NAME)).unwrap();
-                let res = $solver_fn(input);
+                let res = $solver_fn(&input);
                 assert_eq!(res.0, $prod_sol_part1);
                 $(assert_eq!(res.1, $prod_sol_part2);)?
             }
         }
+    };
+}
 
+#[macro_export]
+macro_rules! day_example_input {
+    ($solver_fn:ident, $example_input:expr, $example_sol_part1:expr$(, $example_sol_part2:expr)?) => {
+        #[cfg(test)]
+        mod example_tests {
+            use super::*;
+            #[test]
+            fn example_solution() {
+                let input = $example_input;
+                let res = $solver_fn(input);
+                assert_eq!(res.0, $example_sol_part1);
+                $(assert_eq!(res.1, $example_sol_part2);)?
+            }
+        }
     };
 }
